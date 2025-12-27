@@ -20,6 +20,7 @@ import PageNotFound from "./Components/PageNotFound";
 import Employee from "./pages/admin/Employee";
 import Kitchen from "./pages/kitchen/Kitchen";
 import Order from "./pages/orders/Order";
+import OrderHistory from "./Components/orderHistory";
 
 export default function App() {
   return (
@@ -31,7 +32,7 @@ export default function App() {
       <Route path="/menu/:id" element={<FoodDescription />} />
       <Route path="/checkout" element={<Checkout />} />
       <Route path="/order/:id" element={<Order />} />
-
+       <Route path="/orders" element={<OrderHistory />} />
       <Route element={<ProtectedAdminRoute />}>
         <Route path="/kitchen" element={<Kitchen />} />
         <Route path="/admin" element={<Layout />}>
@@ -49,6 +50,7 @@ export default function App() {
         </Route>
       </Route>
 
+     
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );

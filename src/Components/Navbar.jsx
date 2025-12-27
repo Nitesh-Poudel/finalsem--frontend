@@ -4,9 +4,8 @@ import { CiShoppingCart } from "react-icons/ci";
 import { MdOutlineDelete } from "react-icons/md";
 import { FiMinus, FiPlus } from "react-icons/fi";
 import { useCart } from "../Context/CartContext.jsx";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { FaLongArrowAltLeft } from "react-icons/fa";
-import { useNavigate } from "react-router-dom";
 
 export default function Navbar({ backStatus, cartStatus }) {
   const {
@@ -16,23 +15,33 @@ export default function Navbar({ backStatus, cartStatus }) {
     removeItemFromCart,
     orderId,
   } = useCart();
+
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [user, setUser] = useState(null);
   const navigate = useNavigate();
 
   function toggleCart() {
     setIsCartOpen((open) => !open);
   }
 
+  function handleLogout() {
+    localStorage.removeItem("user");
+    setUser(null);
+  }
+
+  // Load user from localStorage
+  useEffect(() => {
+    const storedUser = localStorage.getItem("user");
+    if (storedUser) setUser(JSON.parse(storedUser));
+  }, []);
+
   const subtotal =
     cartItem?.reduce((total, item) => {
       const priceToUse = item.discountedPrice ?? item.price;
-      // Only charge for the quantity purchased, not the free items
       return total + priceToUse * item.quantity;
     }, 0) || 0;
-
-  const tax = subtotal * 0.1; // Fixed: was multiplying string with toFixed(2)
+  const tax = subtotal * 0.1;
   const total = subtotal + tax;
-  console.log("cartItem", cartItem);
 
   useEffect(() => {
     if (isCartOpen) {
@@ -42,7 +51,6 @@ export default function Navbar({ backStatus, cartStatus }) {
       document.documentElement.classList.remove("overflow-hidden");
       document.body.classList.remove("overflow-hidden");
     }
-
     return () => {
       document.documentElement.classList.remove("overflow-hidden");
       document.body.classList.remove("overflow-hidden");
@@ -67,16 +75,52 @@ export default function Navbar({ backStatus, cartStatus }) {
           </Link>
         )}
 
-        {/* Cart */}
-        {cartStatus && (
-          <div className="flex justify-center items-center gap-4">
-            {orderId && (
-              <Link to={`/order/${orderId}`}>
-                <div className="p-2 border border-amber-500/30 rounded-xl text- text-sm cursor-pointer">
-                  Track order
+        {/* Right-side user/cart */}
+        <div className="flex justify-center items-center gap-4">
+          {user ? (
+            <div className="flex gap-4 items-center">
+              <div className="text-sm font-medium text-black/70">
+                Hello, {user.name}!
+              </div>
+
+              {/* Personalized links */}
+              <Link to={"/orders"}>
+                <div className="p-2 border border-amber-500/30 rounded-xl text-sm cursor-pointer hover:bg-amber-500/20">
+                  Order History
                 </div>
               </Link>
-            )}
+
+              <Link to={`/order/track`}>
+                <div className="p-2 border border-amber-500/30 rounded-xl text-sm cursor-pointer hover:bg-amber-500/20">
+                   Track Order
+                </div>
+              </Link>
+
+              {orderId && (
+                <Link to={`/order/track`}> 
+                  <div className="p-2 border border-amber-500/30 rounded-xl text-sm cursor-pointer hover:bg-amber-500/20">
+                    Track Order
+                  </div>
+                </Link>
+              )}
+
+              <button
+                onClick={handleLogout}
+                className="p-2 border border-red-400 rounded-xl text-sm text-red-500 hover:bg-red-500/20"
+              >
+                Logout
+              </button>
+            </div>
+          ) : (
+            <Link to="/login">
+              <div className="font-semibold cursor-pointer text-black/70 hover:text-black">
+                Login
+              </div>
+            </Link>
+          )}
+
+          {/* Cart Icon */}
+          {cartStatus && (
             <div
               className="group relative flex justify-center items-center hover:bg-amber-600 border-2 border-amber-600 rounded-full w-10 h-10 cursor-pointer"
               onClick={toggleCart}
@@ -88,11 +132,11 @@ export default function Navbar({ backStatus, cartStatus }) {
                 </p>
               )}
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </nav>
 
-      {/* Sidebar */}
+      {/* Cart Sidebar */}
       <div
         className={`fixed top-0 right-0 h-full w-[450px] bg-white shadow-xl transition-transform duration-300 z-50 flex flex-col 
               ${isCartOpen ? "translate-x-0" : "translate-x-full"}`}
@@ -107,7 +151,7 @@ export default function Navbar({ backStatus, cartStatus }) {
           </button>
         </div>
 
-        {/* Cart Items Here */}
+        {/* Cart Items */}
         {(cartItem?.length || 0) < 1 ? (
           <div className="flex flex-col justify-center items-center p-3 h-[80%] text-gray-400">
             <CiShoppingCart className="font-extrabold text-6xl" />
@@ -115,7 +159,7 @@ export default function Navbar({ backStatus, cartStatus }) {
           </div>
         ) : (
           <div className="flex flex-col items-center gap-4 p-4 h-[900px] overflow-y-scroll">
-            {cartItem?.map((item) => (
+            {cartItem.map((item) => (
               <div
                 className="relative flex justify-start items-center gap-5 p-3 border-black/20 last:border-0 border-b w-full"
                 key={item.id}
@@ -190,6 +234,7 @@ export default function Navbar({ backStatus, cartStatus }) {
         )}
       </div>
 
+      {/* Overlay when cart is open */}
       {isCartOpen && (
         <div
           onClick={toggleCart}

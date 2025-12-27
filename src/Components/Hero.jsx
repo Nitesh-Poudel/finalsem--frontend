@@ -1,28 +1,32 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { FaChevronLeft } from "react-icons/fa";
-import { FaChevronRight } from "react-icons/fa";
+import { Link, useNavigate } from "react-router-dom";
+import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
 import { FiCornerDownRight } from "react-icons/fi";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function Hero() {
   const [offersProduct, setOffersProduct] = useState([]);
   const [currentOrder, setCurrentOrder] = useState(0);
-  console.log(offersProduct);
+  const [user, setUser] = useState(null);
 
+  const navigate = useNavigate();
+
+  // Decrement slide
   function handleDecreament() {
     setCurrentOrder((order) =>
       order === 0 ? offersProduct.length - 1 : order - 1
     );
   }
 
+  // Increment slide
   function handleIncreament() {
     setCurrentOrder((order) =>
       order === offersProduct.length - 1 ? 0 : order + 1
     );
   }
 
+  // Auto slide every 4s
   useEffect(() => {
     const intervalId = setInterval(() => {
       setCurrentOrder((order) =>
@@ -30,10 +34,10 @@ export default function Hero() {
       );
     }, 4000);
 
-    // Cleanup function - clears interval when component unmounts
     return () => clearInterval(intervalId);
   }, [offersProduct.length]);
 
+  // Fetch products with offers
   useEffect(() => {
     async function fetchProduct() {
       try {
@@ -49,6 +53,21 @@ export default function Hero() {
     }
     fetchProduct();
   }, []);
+
+  // Load user from localStorage
+  useEffect(() => {
+    const storedUser = localStorage.getItem("user");
+    if (storedUser) {
+      setUser(JSON.parse(storedUser));
+    }
+  }, []);
+
+  // Logout handler
+  function handleLogout() {
+    localStorage.removeItem("user");
+    setUser(null);
+  }
+
   return (
     <div className="relative bg-black w-screen h-screen overflow-hidden text-white">
       {/* Background image with animation */}
@@ -67,30 +86,42 @@ export default function Hero() {
 
       {/* Static content overlay */}
       <div className="z-10 relative w-full h-full">
-        {/* kind of navbar */}
-        <div className="top-4 right-8 absolute flex gap-4">
-          {/* <Link to={'/kitchen'}>
-          <div className='font-semibold cursor-pointer'>Kitchen</div>
-          </Link> */}
-          <Link to={"/admin/dashboard"}>
-            <div className="font-semibold cursor-pointer">Login</div>
-          </Link>
+        {/* Top-right login / greeting */}
+        <div className="top-4 right-8 absolute flex gap-4 items-center">
+          {user ? (
+            <>
+              <span className="font-semibold">
+                Hello, {user.name}!
+              </span>
+              <button
+                onClick={handleLogout}
+                className="font-semibold text-red-400 hover:text-red-500"
+              >
+                Logout
+              </button>
+            </>
+          ) : (
+            <Link to="/login">
+              <div className="font-semibold cursor-pointer">Login</div>
+            </Link>
+          )}
         </div>
 
-        {/* buttons to change the products */}
+        {/* Navigation arrows */}
         <div
           className="top-1/2 left-4 absolute text-white text-4xl cursor-pointer"
           onClick={handleDecreament}
         >
           <FaChevronLeft />
         </div>
-        <div>
-          <FaChevronRight
-            className="top-1/2 right-4 absolute text-white text-4xl cursor-pointer"
-            onClick={handleIncreament}
-          />
+        <div
+          className="top-1/2 right-4 absolute text-white text-4xl cursor-pointer"
+          onClick={handleIncreament}
+        >
+          <FaChevronRight />
         </div>
 
+        {/* Product info */}
         <AnimatePresence mode="wait">
           <motion.div
             key={currentOrder}
@@ -98,33 +129,37 @@ export default function Hero() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
             transition={{ duration: 0.3 }}
-            className="top-40 left-40 absolute flex flex-col items-start gap-4 text-2xl"
+            className="top-40 left-40 absolute flex flex-col items-start gap-4 text-2xl max-w-[700px]"
           >
             <h2 className="overflow-x-visible font-extrabold text-8xl">
-              {offersProduct[currentOrder]?.name}
+              {offersProduct[currentOrder]?.name || "Loading..."}
             </h2>
-            <p className="w-[650px] font-extralight text-lg">
-              {offersProduct[currentOrder]?.description} A delicious blend of
-              rich flavors, freshly prepared to satisfy your cravings. Perfectly
-              cooked with premium ingredients for an unforgettable taste.
+            <p className="w-full font-extralight text-lg">
+              {offersProduct[currentOrder]?.description ||
+                "Delicious food to satisfy your cravings!"}
             </p>
-            {offersProduct[currentOrder]?.offers[0].offer_kind ===
+
+            {offersProduct[currentOrder]?.offers?.[0]?.offer_kind ===
             "percentage" ? (
               <>
                 <p className="font-semibold text-amber-500 text-3xl">
                   Save{" "}
                   {Number(
-                    offersProduct[currentOrder]?.offers[0].value
-                  )?.toFixed(0)}
-                  % on this delicious {offersProduct[currentOrder]?.name}
+                    offersProduct[currentOrder]?.offers[0]?.value
+                  ).toFixed(0)}
+                  % on this {offersProduct[currentOrder]?.name}
                 </p>
                 <div className="flex justify-center items-end gap-8">
                   <p className="font-bold text-5xl">
                     Rs{" "}
                     {(
                       Number(offersProduct[currentOrder]?.price) -
-                      (Number(offersProduct[currentOrder]?.price) *
-                        Number(offersProduct[currentOrder]?.offers[0]?.value)) /
+                      (Number(
+                        offersProduct[currentOrder]?.price
+                      ) *
+                        Number(
+                          offersProduct[currentOrder]?.offers[0]?.value
+                        )) /
                         100
                     ).toFixed(2)}
                   </p>
@@ -133,29 +168,32 @@ export default function Hero() {
                   </p>
                 </div>
               </>
-            ) : (
+            ) : offersProduct[currentOrder]?.offers?.[0]?.offer_kind ===
+              "buy_get" ? (
               <>
                 <p className="font-semibold text-amber-500 text-3xl">
-                  Order {offersProduct[currentOrder]?.offers[0].buy_quantity}{" "}
-                  and get {offersProduct[currentOrder]?.offers[0].get_quantity}{" "}
-                  absolutely free!
+                  Order{" "}
+                  {offersProduct[currentOrder]?.offers[0]?.buy_quantity} and
+                  get{" "}
+                  {offersProduct[currentOrder]?.offers[0]?.get_quantity} free!
                 </p>
                 <p className="font-bold text-5xl">
                   Rs {Number(offersProduct[currentOrder]?.price)}
                 </p>
               </>
-            )}
-            {}
-            <div className="flex justify-center items-center">
+            ) : null}
+
+            {/* Buttons */}
+            <div className="flex justify-start items-center gap-4 mt-4">
               <Link to={`/menu/${offersProduct[currentOrder]?.id}`}>
-                <button className="flex justify-center items-center gap-2 bg-amber-500 mr-4 px-4 py-2 rounded-2xl text-white text-lg hover:scale-105 transition-all duration-300 cursor-pointer">
-                  <span>Order Now </span>
+                <button className="flex justify-center items-center gap-2 bg-amber-500 px-4 py-2 rounded-2xl text-white text-lg hover:scale-105 transition-all duration-300">
+                  <span>Order Now</span>
                   <FiCornerDownRight />
                 </button>
               </Link>
               <Link to={"/menu"}>
-                <button className="bg-amber-500 px-4 py-2 rounded-2xl text-white text-lg hover:scale-105 transition-all duration-300 cursor-pointer">
-                  Explore Menu{" "}
+                <button className="bg-amber-500 px-4 py-2 rounded-2xl text-white text-lg hover:scale-105 transition-all duration-300">
+                  Explore Menu
                 </button>
               </Link>
             </div>
@@ -171,7 +209,6 @@ export default function Hero() {
               className="group relative cursor-pointer"
               aria-label={`Go to slide ${index + 1}`}
             >
-              {/* Background glow effect */}
               {currentOrder === index && (
                 <motion.div
                   layoutId="activeGlow"
@@ -179,7 +216,6 @@ export default function Hero() {
                   transition={{ duration: 0.3 }}
                 />
               )}
-              {/* Dot */}
               <motion.div
                 className={`relative w-3 h-3 rounded-full transition-all duration-300 ${
                   currentOrder === index
@@ -189,17 +225,6 @@ export default function Hero() {
                 whileHover={{ scale: 1 }}
                 whileTap={{ scale: 0.9 }}
               />
-              {/* Active indicator bar */}
-              {/* {currentOrder === index && (
-                <motion.div
-                  layoutId='activeBar'
-                  className='-bottom-2 left-1/2 absolute bg-amber-500 rounded-full w-8 h-0.5 -translate-x-1/2'
-                  initial={{ opacity: 0, y: -5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -5 }}
-                  transition={{ duration: 0.3 }}
-                />
-              )} */}
             </button>
           ))}
         </div>

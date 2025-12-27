@@ -65,7 +65,10 @@ export default function Login() {
         navigate("/admin/dashboard");
       } else if (userData.role === "employee") {
         navigate("/kitchen");
-      } else {
+      } else if (userData.role === "user") {
+        navigate("/");
+      } 
+      else {
         setError("You do not have access to the admin dashboard.");
       }
     } catch (err) {
