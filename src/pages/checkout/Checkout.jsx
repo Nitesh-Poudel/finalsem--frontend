@@ -45,11 +45,7 @@ export default function Checkout() {
     "Babar Mahal", "Tripureshwor", "Teku", "Kalimati", "Bhatbhateni"
   ];
   
-  // Common Nepali cities and districts (Kathmandu only for now)
-  const nepaliCities = ["Kathmandu"];
-  const nepaliDistricts = ["Kathmandu"];
-  const nepaliProvinces = ["Bagmati"];
-  
+
   // Location state
   const [userLocation, setUserLocation] = useState({
     latitude: null,
